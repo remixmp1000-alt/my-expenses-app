@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2341/2341102.png">
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Money Tracker</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <style>
+        :root { --primary: #2563eb; --danger: #dc2626; --success: #16a34a; --bg: #f8fafc; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg); margin: 0; padding: 15px; display: flex; justify-content: center; }
+        .app-container { width: 100%; max-width: 500px; background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); }
+        h1, h2 { color: #1e293b; text-align: center; }
+        .card { background: #f1f5f9; padding: 15px; border-radius: 15px; margin-bottom: 20px; }
+        .balance { font-size: 28px; font-weight: bold; color: var(--primary); text-align: center; }
+        input { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #cbd5e1; border-radius: 10px; box-sizing: border-box; font-size: 16px; }
+        button { width: 100%; padding: 12px; background: var(--primary); color: white; border: none; border-radius: 10px; font-weight: bold; cursor: pointer; margin-top: 10px; }
+        .secondary-btn { background: #64748b; margin-top: 5px; }
+        .history-item { display: flex; justify-content: space-between; padding: 10px; border-bottom: 1px solid #e2e8f0; }
+        .date-header { background: #e2e8f0; padding: 5px 10px; font-weight: bold; margin-top: 15px; border-radius: 5px; }
+        .stats-box { background: #fef2f2; border-left: 5px solid var(--danger); padding: 10px; margin-top: 20px; }
+        .nav-tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+        .nav-tabs button { padding: 8px; font-size: 14px; background: #e2e8f0; color: #475569; }
+        .nav-tabs button.active { background: var(--primary); color: white; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <h1>Money Tracker 💰</h1>
+
+    <div class="nav-tabs">
+        <button id="btn-active" class="active" onclick="showTab('active')">Active</button>
+        <button id="btn-history" onclick="showTab('history')">History</button>
+        <button id="btn-stats" onclick="showTab('stats')">Analytics</button>
+    </div>
+
+    <div id="tab-active">
+        <div id="setup-view" class="hidden">
+            <h2>Set Initial Budget</h2>
+            <input type="number" id="initial-budget-input" placeholder="Enter amount (e.g. 1000)">
+            <button onclick="startBudget()">Start Tracking</button>
+        </div>
+
+        <div id="budget-view" class="hidden">
+            <div class="card">
+                <div>Remaining Balance:</div>
+                <div class="balance" id="display-balance">$0.00</div>
+            </div>
+            <input type="text" id="item-name" placeholder="What did you buy?">
+            <input type="number" id="item-price" placeholder="Price">
+            <button onclick="addNewExpense()">Add Expense</button>
+            <button class="secondary-btn" onclick="archiveCurrentBudget()">Close & Save to History</button>
+        </div>
+    </div>
+
+    <div id="tab-history" class="hidden">
+        <h2>History by Days</h2>
+        <div id="history-list"></div>
+    </div>
+
+    <div id="tab-stats" class="hidden">
+        <h2>Analytics</h2>
+        <div class="stats-box" id="top-expense-box">
+            <strong>Most Expensive Item Ever:</strong>
+            <div id="top-item-name">N/A</div>
+            <div id="top-item-price" style="font-size: 20px; color: var(--danger);">$0.00</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let activeBudget = JSON.parse(localStorage.getItem('activeBudget')) || { amount: 0, items: [] };
+    let allHistory = JSON.parse(localStorage.getItem('allHistory')) || [];
+
+    window.onload = () => {
+        refreshUI();
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+    };
+
+    function startBudget() {
+        const val = parseFloat(document.getElementById('initial-budget-input').value);
+        if (val > 0) {
+            activeBudget = { amount: val, items: [] };
+            save();
+            refreshUI();
+        }
+    }
+
+    function addNewExpense() {
+        const name = document.getElementById('item-name').value;
+        const price = parseFloat(document.getElementById('item-price').value);
+        if (name && price > 0) {
+            const newItem = { name, price, date: new Date().toLocaleDateString() };
+            activeBudget.amount -= price;
+            activeBudget.items.push(newItem);
+            save();
+            refreshUI();
+            document.getElementById('item-name').value = '';
+            document.getElementById('item-price').value = '';
+        }
+    }
+
+    function archiveCurrentBudget() {
+        if (activeBudget.items.length > 0) {
+            allHistory = [...allHistory, ...activeBudget.items];
+            activeBudget = { amount: 0, items: [] };
+            localStorage.setItem('activeBudget', JSON.stringify(activeBudget));
+            localStorage.setItem('allHistory', JSON.stringify(allHistory));
+            alert("Budget archived to history!");
+            refreshUI();
+        }
+    }
+
+    function save() {
+        localStorage.setItem('activeBudget', JSON.stringify(activeBudget));
+    }
+
+    function refreshUI() {
+        // Toggle Views
+        if (activeBudget.amount === 0 && activeBudget.items.length === 0) {
+            document.getElementById('setup-view').classList.remove('hidden');
+            document.getElementById('budget-view').classList.add('hidden');
+        } else {
+            document.getElementById('setup-view').classList.add('hidden');
+            document.getElementById('budget-view').classList.remove('hidden');
+            document.getElementById('display-balance').innerText = `$${activeBudget.amount.toFixed(2)}`;
+        }
+
+        // Render History
+        const histContainer = document.getElementById('history-list');
+        histContainer.innerHTML = '';
+        const grouped = allHistory.reduce((acc, item) => {
+            acc[item.date] = acc[item.date] || [];
+            acc[item.date].push(item);
+            return acc;
+        }, {});
+
+        for (const date in grouped) {
+            const header = document.createElement('div');
+            header.className = 'date-header';
+            header.innerText = date;
+            histContainer.appendChild(header);
+            grouped[date].forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'history-item';
+                div.innerHTML = `<span>${item.name}</span><strong>-$${item.price}</strong>`;
+                histContainer.appendChild(div);
+            });
+        }
+
+        // Analytics: Top Expense
+        if (allHistory.length > 0) {
+            const top = allHistory.reduce((prev, current) => (prev.price > current.price) ? prev : current);
+            document.getElementById('top-item-name').innerText = top.name + ` (${top.date})`;
+            document.getElementById('top-item-price').innerText = `$${top.price.toFixed(2)}`;
+        }
+    }
+
+    function showTab(tab) {
+        document.querySelectorAll('[id^="tab-"]').forEach(t => t.classList.add('hidden'));
+        document.querySelectorAll('.nav-tabs button').forEach(b => b.classList.remove('active'));
+        document.getElementById(`tab-${tab}`).classList.remove('hidden');
+        document.getElementById(`btn-${tab}`).classList.add('active');
+    }
+</script>
+</body>
+</html>
