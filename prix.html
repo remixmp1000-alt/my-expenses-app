@@ -1,173 +1,267 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ar" dir="rtl">
 <head>
-	<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2341/2341102.png">
-
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Money Tracker</title>
-    <link rel="manifest" href="manifest.json">
-    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>iBudget Pro Fixed</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
     <style>
-        :root { --primary: #2563eb; --danger: #dc2626; --success: #16a34a; --bg: #f8fafc; }
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg); margin: 0; padding: 15px; display: flex; justify-content: center; }
-        .app-container { width: 100%; max-width: 500px; background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); }
-        h1, h2 { color: #1e293b; text-align: center; }
-        .card { background: #f1f5f9; padding: 15px; border-radius: 15px; margin-bottom: 20px; }
-        .balance { font-size: 28px; font-weight: bold; color: var(--primary); text-align: center; }
-        input { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #cbd5e1; border-radius: 10px; box-sizing: border-box; font-size: 16px; }
-        button { width: 100%; padding: 12px; background: var(--primary); color: white; border: none; border-radius: 10px; font-weight: bold; cursor: pointer; margin-top: 10px; }
-        .secondary-btn { background: #64748b; margin-top: 5px; }
-        .history-item { display: flex; justify-content: space-between; padding: 10px; border-bottom: 1px solid #e2e8f0; }
-        .date-header { background: #e2e8f0; padding: 5px 10px; font-weight: bold; margin-top: 15px; border-radius: 5px; }
-        .stats-box { background: #fef2f2; border-left: 5px solid var(--danger); padding: 10px; margin-top: 20px; }
-        .nav-tabs { display: flex; gap: 10px; margin-bottom: 20px; }
-        .nav-tabs button { padding: 8px; font-size: 14px; background: #e2e8f0; color: #475569; }
-        .nav-tabs button.active { background: var(--primary); color: white; }
-        .hidden { display: none; }
+        :root {
+            --bg: #f2f2f7; --card: rgba(255, 255, 255, 0.8); --text: #1c1c1e;
+            --primary: #3a86ff; --secondary: #8338ec; --accent: #8e8e93;
+            --gradient: linear-gradient(135deg, #3a86ff, #8338ec);
+            --blur: blur(25px);
+        }
+        [data-theme="dark"] {
+            --bg: #05050a; --card: rgba(25, 25, 50, 0.6); --text: #ffffff;
+            --accent: #b5b5b5;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: var(--bg); color: var(--text); margin: 0; padding: 20px 15px 120px 15px;
+            transition: 0.4s; direction: rtl;
+        }
+        body.en { direction: ltr; }
+        .glass {
+            background: var(--card); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+            border-radius: 24px; border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 22px; margin-bottom: 20px; box-shadow: 0 8px 32px rgba(0,0,0,0.08);
+        }
+        .balance-amount {
+            font-size: 2.8rem; font-weight: 800; text-align: center;
+            background: var(--gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        input, select {
+            width: 100%; padding: 16px; margin: 8px 0; border: none;
+            border-radius: 14px; background: rgba(120, 120, 128, 0.15);
+            color: var(--text); font-size: 16px; outline: none;
+        }
+        button.main-btn {
+            width: 100%; padding: 18px; border: none; border-radius: 16px;
+            background: var(--gradient); color: white; font-weight: 700;
+            font-size: 18px; margin-top: 12px; cursor: pointer;
+        }
+        .nav-bar {
+            position: fixed; bottom: 30px; left: 20px; right: 20px;
+            background: var(--card); backdrop-filter: var(--blur); border-radius: 30px;
+            display: flex; justify-content: space-around; padding: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1); z-index: 1000;
+        }
+        .nav-item {
+            background: none; border: none; color: var(--accent);
+            font-size: 1.4rem; padding: 12px 22px; border-radius: 22px; transition: 0.3s;
+        }
+        .nav-item.active { 
+            color: #fff; background: var(--gradient);
+            box-shadow: 0 4px 15px rgba(58, 134, 255, 0.4); transform: translateY(-5px);
+        }
+        .expense-item { display: flex; justify-content: space-between; padding: 15px; border-bottom: 1px solid rgba(142,142,147,0.1); }
+        .hidden { display: none !important; }
+        .icon-btn { background: var(--card); border: 1px solid rgba(255,255,255,0.1); width: 42px; height: 42px; border-radius: 50%; color: var(--text); }
     </style>
 </head>
-<body>
+<body id="body" data-theme="dark">
 
-<div class="app-container">
-    <h1>Money Tracker 💰</h1>
-
-    <div class="nav-tabs">
-        <button id="btn-active" class="active" onclick="showTab('active')">Active</button>
-        <button id="btn-history" onclick="showTab('history')">History</button>
-        <button id="btn-stats" onclick="showTab('stats')">Analytics</button>
-    </div>
-
-    <div id="tab-active">
-        <div id="setup-view" class="hidden">
-            <h2>Set Initial Budget</h2>
-            <input type="number" id="initial-budget-input" placeholder="Enter amount (e.g. 1000)">
-            <button onclick="startBudget()">Start Tracking</button>
-        </div>
-
-        <div id="budget-view" class="hidden">
-            <div class="card">
-                <div>Remaining Balance:</div>
-                <div class="balance" id="display-balance">$0.00</div>
-            </div>
-            <input type="text" id="item-name" placeholder="What did you buy?">
-            <input type="number" id="item-price" placeholder="Price">
-            <button onclick="addNewExpense()">Add Expense</button>
-            <button class="secondary-btn" onclick="archiveCurrentBudget()">Close & Save to History</button>
+    <div class="header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h2 id="logo" style="font-weight: 800; background: var(--gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin:0">iBudget</h2>
+        <div style="display: flex; gap: 8px;">
+            <button onclick="toggleTheme()" class="icon-btn"><i class="fas fa-moon"></i></button>
+            <button onclick="toggleLang()" class="icon-btn" id="langTxt">AR</button>
         </div>
     </div>
 
-    <div id="tab-history" class="hidden">
-        <h2>History by Days</h2>
-        <div id="history-list"></div>
+    <div class="glass">
+        <div id="balLabel" style="text-align: center; font-size: 12px; color: var(--accent); font-weight: 600;">Balance</div>
+        <div class="balance-amount" id="balanceDisplay">0.00</div>
+    </div>
+
+    <div id="tab-home">
+        <div class="glass">
+            <input type="text" id="desc" placeholder="Item name">
+            <input type="text" inputmode="decimal" id="amount" placeholder="Price">
+            <select id="cat">
+                </select>
+            <button class="main-btn" onclick="addExp()" id="addBtn">Add</button>
+        </div>
+        <div id="list-container" class="glass" style="padding: 5px 15px;"></div>
     </div>
 
     <div id="tab-stats" class="hidden">
-        <h2>Analytics</h2>
-        <div class="stats-box" id="top-expense-box">
-            <strong>Most Expensive Item Ever:</strong>
-            <div id="top-item-name">N/A</div>
-            <div id="top-item-price" style="font-size: 20px; color: var(--danger);">$0.00</div>
+        <div class="glass"><canvas id="chartCanv" style="max-height: 280px;"></canvas></div>
+        <button class="main-btn" onclick="endMonth()" id="archiveBtn">End Month</button>
+    </div>
+
+    <div id="tab-settings" class="hidden">
+        <div class="glass">
+            <h3 id="settTitle">Settings</h3>
+            <label id="budgLabel">Budget:</label>
+            <input type="number" id="budgetInput" onchange="updateSettings()">
+            <label id="currLabel">Currency:</label>
+            <select id="currInput" onchange="updateSettings()">
+                <option value="MAD">MAD (درهم)</option>
+                <option value="USD">USD ($)</option>
+                <option value="EUR">EUR (€)</option>
+            </select>
+            <button class="main-btn" style="background:#ff3b30; margin-top:20px" onclick="clearAll()" id="resetBtn">Reset All</button>
         </div>
     </div>
-</div>
+
+    <nav class="nav-bar">
+        <button class="nav-item active" onclick="go('home', this)"><i class="fas fa-wallet"></i></button>
+        <button class="nav-item" onclick="go('stats', this)"><i class="fas fa-chart-pie"></i></button>
+        <button class="nav-item" onclick="go('settings', this)"><i class="fas fa-cog"></i></button>
+    </nav>
 
 <script>
-    let activeBudget = JSON.parse(localStorage.getItem('activeBudget')) || { amount: 0, items: [] };
-    let allHistory = JSON.parse(localStorage.getItem('allHistory')) || [];
-
-    window.onload = () => {
-        refreshUI();
-        if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+    const translations = {
+        ar: { bal: "الرصيد المتاح", add: "إضافة", desc: "شنو شريتي؟", price: "الثمن", arch: "إنهاء الشهر", lang: "EN", sett: "الإعدادات", budg: "الميزانية:", curr: "العملة:", reset: "مسح كلي" },
+        en: { bal: "Balance", add: "Add", desc: "Item name", price: "Price", arch: "End Month", lang: "AR", sett: "Settings", budg: "Budget:", curr: "Currency:", reset: "Reset All" }
     };
 
-    function startBudget() {
-        const val = parseFloat(document.getElementById('initial-budget-input').value);
-        if (val > 0) {
-            activeBudget = { amount: val, items: [] };
-            save();
-            refreshUI();
-        }
+    // تعريف الفئات بكود ثابت (Key) وترجمة متغيرة (Labels)
+    const catConfig = {
+        food: { ar: "طعام", en: "Food" },
+        transport: { ar: "نقل", en: "Transport" },
+        shopping: { ar: "تسوق", en: "Shopping" },
+        bills: { ar: "فواتير", en: "Bills" },
+        other: { ar: "أخرى", en: "Other" }
+    };
+
+    let expenses = JSON.parse(localStorage.getItem('data')) || [];
+    let config = JSON.parse(localStorage.getItem('config')) || { budget: 5000, curr: 'MAD', lang: 'en', theme: 'dark' };
+    let chartObj = null;
+
+    function init() {
+        // تصحيح البيانات القديمة إذا كانت تحتوي على كلمات عوض الكود الموحد
+        migrateOldData();
+        document.body.setAttribute('data-theme', config.theme);
+        document.getElementById('budgetInput').value = config.budget;
+        document.getElementById('currInput').value = config.curr;
+        applyLang(); updateUI();
     }
 
-    function addNewExpense() {
-        const name = document.getElementById('item-name').value;
-        const price = parseFloat(document.getElementById('item-price').value);
-        if (name && price > 0) {
-            const newItem = { name, price, date: new Date().toLocaleDateString() };
-            activeBudget.amount -= price;
-            activeBudget.items.push(newItem);
-            save();
-            refreshUI();
-            document.getElementById('item-name').value = '';
-            document.getElementById('item-price').value = '';
-        }
+    // وظيفة لتحويل الكلمات القديمة (طعام/Food) إلى الكود الموحد (food)
+    function migrateOldData() {
+        let changed = false;
+        expenses = expenses.map(exp => {
+            for (let key in catConfig) {
+                if (exp.cat === catConfig[key].ar || exp.cat === catConfig[key].en) {
+                    exp.cat = key;
+                    changed = true;
+                }
+            }
+            return exp;
+        });
+        if (changed) localStorage.setItem('data', JSON.stringify(expenses));
     }
 
-    function archiveCurrentBudget() {
-        if (activeBudget.items.length > 0) {
-            allHistory = [...allHistory, ...activeBudget.items];
-            activeBudget = { amount: 0, items: [] };
-            localStorage.setItem('activeBudget', JSON.stringify(activeBudget));
-            localStorage.setItem('allHistory', JSON.stringify(allHistory));
-            alert("Budget archived to history!");
-            refreshUI();
-        }
-    }
-
-    function save() {
-        localStorage.setItem('activeBudget', JSON.stringify(activeBudget));
-    }
-
-    function refreshUI() {
-        // Toggle Views
-        if (activeBudget.amount === 0 && activeBudget.items.length === 0) {
-            document.getElementById('setup-view').classList.remove('hidden');
-            document.getElementById('budget-view').classList.add('hidden');
-        } else {
-            document.getElementById('setup-view').classList.add('hidden');
-            document.getElementById('budget-view').classList.remove('hidden');
-            document.getElementById('display-balance').innerText = `$${activeBudget.amount.toFixed(2)}`;
-        }
-
-        // Render History
-        const histContainer = document.getElementById('history-list');
-        histContainer.innerHTML = '';
-        const grouped = allHistory.reduce((acc, item) => {
-            acc[item.date] = acc[item.date] || [];
-            acc[item.date].push(item);
-            return acc;
-        }, {});
-
-        for (const date in grouped) {
-            const header = document.createElement('div');
-            header.className = 'date-header';
-            header.innerText = date;
-            histContainer.appendChild(header);
-            grouped[date].forEach(item => {
-                const div = document.createElement('div');
-                div.className = 'history-item';
-                div.innerHTML = `<span>${item.name}</span><strong>-$${item.price}</strong>`;
-                histContainer.appendChild(div);
+    function addExp() {
+        let name = document.getElementById('desc').value;
+        let pStr = document.getElementById('amount').value;
+        let price = parseFloat(pStr.replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+        if (name && price) {
+            expenses.push({ 
+                name, 
+                price, 
+                cat: document.getElementById('cat').value, // كيخزن الكود (مثلا food)
+                date: new Date().toLocaleTimeString() 
             });
-        }
-
-        // Analytics: Top Expense
-        if (allHistory.length > 0) {
-            const top = allHistory.reduce((prev, current) => (prev.price > current.price) ? prev : current);
-            document.getElementById('top-item-name').innerText = top.name + ` (${top.date})`;
-            document.getElementById('top-item-price').innerText = `$${top.price.toFixed(2)}`;
+            localStorage.setItem('data', JSON.stringify(expenses));
+            document.getElementById('desc').value = ''; document.getElementById('amount').value = '';
+            updateUI();
         }
     }
 
-    function showTab(tab) {
-        document.querySelectorAll('[id^="tab-"]').forEach(t => t.classList.add('hidden'));
-        document.querySelectorAll('.nav-tabs button').forEach(b => b.classList.remove('active'));
-        document.getElementById(`tab-${tab}`).classList.remove('hidden');
-        document.getElementById(`btn-${tab}`).classList.add('active');
+    function updateUI() {
+        let total = expenses.reduce((a, b) => a + b.price, 0);
+        document.getElementById('balanceDisplay').innerText = (config.budget - total).toFixed(2) + " " + config.curr;
+        document.getElementById('list-container').innerHTML = expenses.slice().reverse().slice(0, 5).map(i => `
+            <div class="expense-item">
+                <span>${i.name}</span>
+                <span style="font-weight:700; color:var(--primary)">-${i.price}</span>
+            </div>
+        `).join('') || "No data";
     }
+
+    function applyLang() {
+        const t = translations[config.lang];
+        document.getElementById('balLabel').innerText = t.bal;
+        document.getElementById('addBtn').innerText = t.add;
+        document.getElementById('desc').placeholder = t.desc;
+        document.getElementById('amount').placeholder = t.price;
+        document.getElementById('archiveBtn').innerText = t.arch;
+        document.getElementById('langTxt').innerText = t.lang;
+        document.getElementById('settTitle').innerText = t.sett;
+        document.getElementById('budgLabel').innerText = t.budg;
+        document.getElementById('currLabel').innerText = t.curr;
+        document.getElementById('resetBtn').innerText = t.reset;
+
+        // تحديث خيارات التصنيفات
+        let catSelect = document.getElementById('cat');
+        catSelect.innerHTML = Object.keys(catConfig).map(key => 
+            `<option value="${key}">${catConfig[key][config.lang]}</option>`
+        ).join('');
+
+        document.body.classList.toggle('en', config.lang === 'en');
+        document.body.dir = config.lang === 'en' ? 'ltr' : 'rtl';
+    }
+
+    function go(tab, btn) {
+        document.querySelectorAll('[id^="tab-"]').forEach(d => d.classList.add('hidden'));
+        document.getElementById('tab-' + tab).classList.remove('hidden');
+        document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        if (tab === 'stats') renderChart();
+    }
+
+    function renderChart() {
+        const ctx = document.getElementById('chartCanv');
+        if (chartObj) chartObj.destroy();
+        
+        // تجميع البيانات حسب الكود الموحد (Key)
+        let group = {};
+        expenses.forEach(e => group[e.cat] = (group[e.cat] || 0) + e.price);
+
+        // تحويل الكود للكلمة المترجمة فالعرض فقط
+        let labels = Object.keys(group).map(key => catConfig[key][config.lang]);
+        let dataValues = Object.values(group);
+
+        chartObj = new Chart(ctx, {
+            type: 'doughnut',
+            data: { 
+                labels: labels, 
+                datasets: [{ 
+                    data: dataValues, 
+                    backgroundColor: ['#3a86ff', '#8338ec', '#ff006e', '#ffbe0b', '#fb5607'] 
+                }] 
+            },
+            options: { 
+                plugins: { 
+                    legend: { position: 'bottom', labels: { color: config.theme == 'dark' ? '#fff' : '#000' } },
+                    datalabels: {
+                        color: '#fff', font: { weight: 'bold' },
+                        formatter: (val, ctx) => {
+                            let sum = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                            return Math.round((val*100)/sum) + "%";
+                        }
+                    }
+                } 
+            }
+        });
+    }
+
+    function toggleTheme() { config.theme = config.theme === 'light' ? 'dark' : 'light'; saveConfig(); document.body.setAttribute('data-theme', config.theme); if(chartObj) renderChart(); }
+    function toggleLang() { config.lang = config.lang === 'ar' ? 'en' : 'ar'; saveConfig(); applyLang(); updateUI(); if(chartObj) renderChart(); }
+    function updateSettings() { config.budget = document.getElementById('budgetInput').value; config.curr = document.getElementById('currInput').value; saveConfig(); updateUI(); }
+    function saveConfig() { localStorage.setItem('config', JSON.stringify(config)); }
+    function clearAll() { if (confirm('Clear?')) { localStorage.clear(); location.reload(); } }
+    function endMonth() { if (confirm('End Month?')) { expenses = []; localStorage.setItem('data', "[]"); updateUI(); } }
+
+    window.onload = init;
 </script>
 </body>
 </html>
